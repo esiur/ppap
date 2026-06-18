@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "Esiur.PPAP": {
+      "commandName": "Project",
+      "nativeDebugging": false
+    }
+  }
+}

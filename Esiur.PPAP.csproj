@@ -1,0 +1,33 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PlatformTarget>ARM64</PlatformTarget>
+    <PublishAot>False</PublishAot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.6.1" />
+    <PackageReference Include="Esiur" Version="2.4.13" />
+    <PackageReference Include="Geralt" Version="3.3.0" />
+    <PackageReference Include="libsodium" Version="1.0.20.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Tamarin\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="C:\Dev\SEAL\build\build\dotnet\src\SEALNet.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="C:\Users\ahmed\.nuget\packages\microsoft.research.sealnet\4.1.1\build\../runtimes/win10-x64/sealc.dll">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

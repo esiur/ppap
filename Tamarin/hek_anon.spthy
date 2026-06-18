@@ -1,0 +1,79 @@
+theory PPAP_Handshake
+
+begin
+
+// Functions and Equational Theories
+functions: 
+    hash/1,
+    kdf/5,
+    genE/0,
+    gen/3,
+    encaps/2,
+    decaps/2
+
+// Protocol Rules
+// 1. Alice generates ephemeral KEM keypair, sends EKe to Bob
+rule Alice_Gen_Ephemeral:
+    [ Fr(~EKe), Fr(~DKe) ]
+    --[ GenEphemeral('Alice', ~EKe, ~DKe) ]-> [ Out(~EKe), EphemeralKeys_Alice(~EKe, ~DKe) ]
+
+// 2. Bob generates Se and MB, encapsulates Se, sends Ce, MB to Alice
+rule Bob_Encaps_Se:
+    [ In(EKe), Fr(~MB), Fr(~Se) ]
+    --[ GenBobSecret('Bob', ~Se, ~MB) ]-> [ Out(<encaps(EKe, ~Se), ~MB>), BobState(~Se, ~MB, EKe) ]
+
+// 3. Alice decapsulates Ce to get Se, computes MUA, sends MUA to Bob
+rule Alice_Decaps_Se:
+    let
+        Se = decaps(DKe, Ce)
+        MUA = hash(<~UA, MB>)
+    in [ In(<Ce, MB>), EphemeralKeys_Alice(EKe, DKe), Fr(~UA), Fr(~PA) ]
+    --[ AliceComputedMUA(MUA, Se) ]-> [ Out(MUA), AliceState(~UA, ~PA, EKe, DKe, Se, MB, MUA) ]
+
+// 4. Bob encapsulates SB using EKA, sends CB to Alice
+rule Bob_Send_CB:
+    let
+        EKA = gen(~UA, ~PA)
+        CB = encaps(EKA, ~SB)
+    in [ In(MUA), BobState(Se, MB, EKe), Fr(~SB), Fr(~UA), Fr(~PA) ]
+    --[ BobSendCB('Bob', CB, ~SB) ]->[ Out(<CB>), BobSessionState(Se, MB, CB, ~SB, ~UA) ]
+
+// 5. Alice generates deterministic keys, decapsulates CB to get SB
+rule Alice_Decaps_CB:
+   
+    let
+        DKA = gen(UA, PA) // DKA == EKA in deterministic KEMs
+        SB = decaps(DKA, CB)
+    in
+     [ In(<CB>), AliceState(UA, PA, EKe, DKe, Se, MB, MUA) ]
+    --[ AliceDecapsSB(SB) ]->[ AliceSK(UA, MB, Se, SB) ]
+
+//6. Alice computes session key
+rule Alice_Computes_SK:
+    
+    let SK = kdf(Se, SB, MB, NA, UA) in
+    [ AliceSK(UA, MB, Se, SB) ]
+    --[ AliceSessionKey(SK) ]-> [ ]
+
+// 7. Bob computes session key
+rule Bob_Computes_SK:
+    let SK = kdf(Se, SB, MB, UA) in
+    [ BobSessionState(Se, MB, CB, SB, UA) ]
+    --[ BobSessionKey(SK) ]-> [ ]
+
+lemma session_key_secrecy_alice:
+  "All SK #i.
+    AliceSessionKey(SK)@i
+    ==> not(Ex #j. K(SK)@j)"
+
+lemma session_key_secrecy_bob:
+  "All SK #i.
+    BobSessionKey(SK)@i
+    ==> not(Ex #j. K(SK)@j)"
+
+lemma key_agreement:
+  "All SK #i.
+    AliceSessionKey(SK)@i
+    ==> (Ex #j. BobSessionKey(SK)@j)"
+
+end theory
